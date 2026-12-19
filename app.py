@@ -1,3 +1,4 @@
+from error_handlers import register_error_handlers
 from flask import Flask
 from config import Config
 from models import db
@@ -28,6 +29,7 @@ def create_app(config_overrides=None):
     app.register_blueprint(orders_bp)
 
     register_commands(app)
+    register_error_handlers(app)
 
     return app
 
