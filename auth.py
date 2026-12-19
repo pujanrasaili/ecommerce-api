@@ -4,6 +4,7 @@ from flask_jwt_extended import create_access_token, get_jwt_identity
 from functools import wraps
 import re
 from models import db, User
+from sqlalchemy.exc import IntegrityError
 
 auth_bp = Blueprint('auth', __name__)
 
@@ -53,8 +54,12 @@ def register():
         password=hashed,
         role='customer'
     )
-    db.session.add(user)
-    db.session.commit()
+    try:
+        db.session.add(user)
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        return jsonify({'message': 'Account details already exist'}), 409
 
     return jsonify({'message': 'User registered successfully'}), 201
 
