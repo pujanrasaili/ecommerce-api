@@ -2,6 +2,7 @@ from flask import Blueprint, request, jsonify
 from werkzeug.security import generate_password_hash, check_password_hash
 from flask_jwt_extended import create_access_token, get_jwt_identity
 from functools import wraps
+import re
 from models import db, User
 
 auth_bp = Blueprint('auth', __name__)
@@ -18,10 +19,26 @@ def admin_required(fn):
 
 @auth_bp.route('/api/register', methods=['POST'])
 def register():
-    data = request.get_json()
+    data = request.get_json(silent=True)
 
-    if not data or not data.get('username') or not data.get('email') or not data.get('password'):
-        return jsonify({'message': 'Username, email and password are required'}), 400
+    if not isinstance(data, dict):
+        return jsonify({'message': 'A JSON object is required'}), 400
+
+    for field in ('username', 'email', 'password'):
+        if not isinstance(data.get(field), str) or not data[field].strip():
+            return jsonify({'message': f'Valid {field} is required'}), 400
+
+    data['username'] = data['username'].strip()
+    data['email'] = data['email'].strip().lower()
+
+    if not 3 <= len(data['username']) <= 80:
+        return jsonify({'message': 'Username must contain 3 to 80 characters'}), 400
+
+    if len(data['email']) > 100 or not re.fullmatch(r'[^@\s]+@[^@\s]+\.[^@\s]+', data['email']):
+        return jsonify({'message': 'Invalid email address'}), 400
+
+    if not 8 <= len(data['password']) <= 128:
+        return jsonify({'message': 'Password must contain 8 to 128 characters'}), 400
 
     if User.query.filter_by(username=data['username']).first():
         return jsonify({'message': 'Username already exists'}), 400
