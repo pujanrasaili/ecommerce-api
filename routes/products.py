@@ -10,10 +10,19 @@ products_bp = Blueprint('products', __name__)
 def get_products():
     category = request.args.get('category', '')
     search = request.args.get('search', '')
-    page = request.args.get('page', 1, type=int)
-    per_page = request.args.get('per_page', 10, type=int)
+    page = request.args.get('page', '1')
+    per_page = request.args.get('per_page', '10')
 
-    query = Product.query
+    try:
+        page = int(page)
+        per_page = int(per_page)
+    except (ValueError, TypeError):
+        return jsonify({'message': 'Invalid pagination parameters'}), 400
+
+    if not 1 <= page <= 1000000 or not 1 <= per_page <= 100:
+        return jsonify({'message': 'Pagination parameters out of range'}), 400
+
+    query = Product.query.order_by(Product.id)
 
     if category:
         query = query.filter(Product.category.ilike(f'%{category}%'))
@@ -32,7 +41,7 @@ def get_products():
 
 @products_bp.route('/api/products/<int:id>', methods=['GET'])
 def get_product(id):
-    product = Product.query.get_or_404(id)
+    product = db.get_or_404(Product, id)
     return jsonify(product.to_dict()), 200
 
 
@@ -63,7 +72,7 @@ def add_product():
 @jwt_required()
 @admin_required
 def update_product(id):
-    product = Product.query.get_or_404(id)
+    product = db.get_or_404(Product, id)
     data = request.get_json(silent=True)
     error = validate_product(data, partial=True)
 
@@ -81,7 +90,7 @@ def update_product(id):
 @jwt_required()
 @admin_required
 def delete_product(id):
-    product = Product.query.get_or_404(id)
+    product = db.get_or_404(Product, id)
     db.session.delete(product)
     db.session.commit()
     return jsonify({'message': 'Product deleted'}), 200
