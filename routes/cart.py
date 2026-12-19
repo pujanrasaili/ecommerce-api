@@ -78,3 +78,39 @@ def remove_from_cart(item_id):
     db.session.delete(item)
     db.session.commit()
     return jsonify({'message': 'Item removed from cart'}), 200
+
+
+@cart_bp.route('/api/cart/<int:item_id>', methods=['PUT'])
+@jwt_required()
+def update_cart_item(item_id):
+    user_id = get_jwt_identity()
+
+    item = CartItem.query.filter_by(
+        id=item_id, user_id=user_id
+    ).first_or_404()
+
+    data = request.get_json(silent=True)
+
+    if not isinstance(data, dict):
+        return jsonify({'message': 'A JSON object is required'}), 400
+
+    quantity = data.get('quantity')
+
+    if type(quantity) is not int or not 1 <= quantity <= 1000000:
+        return jsonify({'message': 'Invalid cart quantity'}), 400
+
+    product = db.session.get(Product, item.product_id)
+
+    if not product:
+        return jsonify({'message': 'Product no longer exists'}), 404
+
+    if quantity > product.stock:
+        return jsonify({'message': 'Requested quantity exceeds available stock'}), 400
+
+    item.quantity = quantity
+    db.session.commit()
+
+    return jsonify({
+        'message': 'Cart quantity updated',
+        'cart_item': item.to_dict()
+    }), 200
