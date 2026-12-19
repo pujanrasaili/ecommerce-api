@@ -34,7 +34,7 @@ def register():
         username=data['username'],
         email=data['email'],
         password=hashed,
-        role=data.get('role', 'customer')
+        role='customer'
     )
     db.session.add(user)
     db.session.commit()
