@@ -61,12 +61,12 @@ def register():
 
 @auth_bp.route('/api/login', methods=['POST'])
 def login():
-    data = request.get_json()
+    data = request.get_json(silent=True)
 
-    if not data or not data.get('username') or not data.get('password'):
+    if not isinstance(data, dict) or not isinstance(data.get('username'), str) or not isinstance(data.get('password'), str) or not data['username'].strip() or not data['password'].strip() or len(data['username']) > 80 or len(data['password']) > 128:
         return jsonify({'message': 'Username and password are required'}), 400
 
-    user = User.query.filter_by(username=data['username']).first()
+    user = User.query.filter_by(username=data['username'].strip()).first()
 
     if not user or not check_password_hash(user.password, data['password']):
         return jsonify({'message': 'Invalid credentials'}), 401
