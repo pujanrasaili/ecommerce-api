@@ -1,3 +1,5 @@
+import math
+from sqlalchemy.exc import SQLAlchemyError
 from flask import Blueprint, request, jsonify
 from flask_jwt_extended import jwt_required, get_jwt_identity
 from models import db, Order, CartItem, Product
@@ -14,22 +16,57 @@ def place_order():
         return jsonify({'message': 'Cart is empty'}), 400
 
     total = 0
-    for item in cart_items:
-        product = db.session.get(Product, item.product_id)
-        if not product or product.stock < item.quantity:
-            return jsonify({'message': f'Product {item.product_id} is out of stock'}), 400
-        total += product.price * item.quantity
 
-    order = Order(user_id=user_id, total_price=round(total, 2))
-    db.session.add(order)
+    try:
+        for item in cart_items:
+            if type(item.quantity) is not int or not 1 <= item.quantity <= 1000000:
+                db.session.rollback()
+                return jsonify({'message': 'Invalid stored cart quantity'}), 400
 
-    for item in cart_items:
-        product = db.session.get(Product, item.product_id)
-        product.stock -= item.quantity
-        db.session.delete(item)
+            product = db.session.get(Product, item.product_id)
 
-    db.session.commit()
-    return jsonify({'message': 'Order placed successfully', 'order': order.to_dict()}), 201
+            if not product:
+                db.session.rollback()
+                return jsonify({'message': 'Product no longer exists'}), 400
+
+            if not math.isfinite(product.price) or product.price <= 0:
+                db.session.rollback()
+                return jsonify({'message': 'Invalid product price'}), 400
+
+            updated = Product.query.filter(
+                Product.id == item.product_id,
+                Product.stock >= item.quantity
+            ).update(
+                {Product.stock: Product.stock - item.quantity},
+                synchronize_session=False
+            )
+
+            if updated != 1:
+                db.session.rollback()
+                return jsonify({'message': 'Insufficient available stock'}), 400
+
+            total += product.price * item.quantity
+
+        order = Order(
+            user_id=user_id,
+            total_price=round(total, 2)
+        )
+
+        db.session.add(order)
+
+        for item in cart_items:
+            db.session.delete(item)
+
+        db.session.commit()
+
+    except SQLAlchemyError:
+        db.session.rollback()
+        return jsonify({'message': 'Checkout could not be completed'}), 500
+
+    return jsonify({
+        'message': 'Order placed successfully',
+        'order': order.to_dict()
+    }), 201
 
 
 @orders_bp.route('/api/orders', methods=['GET'])
