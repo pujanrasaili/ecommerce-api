@@ -1,6 +1,7 @@
 from flask import Flask
 from config import Config
 from models import db
+from commands import register_commands
 from flask_jwt_extended import JWTManager
 from flasgger import Swagger
 
@@ -25,6 +26,8 @@ def create_app(config_overrides=None):
     app.register_blueprint(products_bp)
     app.register_blueprint(cart_bp)
     app.register_blueprint(orders_bp)
+
+    register_commands(app)
 
     return app
 
