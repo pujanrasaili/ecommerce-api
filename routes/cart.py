@@ -13,7 +13,7 @@ def get_cart():
     total = 0
     cart_items = []
     for item in items:
-        product = Product.query.get(item.product_id)
+        product = db.session.get(Product, item.product_id)
         if product:
             subtotal = product.price * item.quantity
             total += subtotal

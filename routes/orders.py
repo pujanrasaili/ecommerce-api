@@ -15,7 +15,7 @@ def place_order():
 
     total = 0
     for item in cart_items:
-        product = Product.query.get(item.product_id)
+        product = db.session.get(Product, item.product_id)
         if not product or product.stock < item.quantity:
             return jsonify({'message': f'Product {item.product_id} is out of stock'}), 400
         total += product.price * item.quantity
@@ -24,7 +24,7 @@ def place_order():
     db.session.add(order)
 
     for item in cart_items:
-        product = Product.query.get(item.product_id)
+        product = db.session.get(Product, item.product_id)
         product.stock -= item.quantity
         db.session.delete(item)
 
