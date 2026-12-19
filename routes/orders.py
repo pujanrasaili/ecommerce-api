@@ -1,3 +1,5 @@
+from decimal import Decimal
+from money_utils import calculate_subtotal, round_money
 import math
 from sqlalchemy.exc import SQLAlchemyError
 from flask import Blueprint, request, jsonify
@@ -15,7 +17,7 @@ def place_order():
     if not cart_items:
         return jsonify({'message': 'Cart is empty'}), 400
 
-    total = 0
+    total = Decimal('0')
 
     try:
         for item in cart_items:
@@ -45,11 +47,11 @@ def place_order():
                 db.session.rollback()
                 return jsonify({'message': 'Insufficient available stock'}), 400
 
-            total += product.price * item.quantity
+            total += calculate_subtotal(product.price, item.quantity)
 
         order = Order(
             user_id=user_id,
-            total_price=round(total, 2)
+            total_price=round_money(total)
         )
 
         db.session.add(order)
