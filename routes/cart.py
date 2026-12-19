@@ -31,12 +31,17 @@ def get_cart():
 @jwt_required()
 def add_to_cart():
     user_id = get_jwt_identity()
-    data = request.get_json()
+    data = request.get_json(silent=True)
 
-    if not data or not data.get('product_id'):
+    if not isinstance(data, dict) or type(data.get('product_id')) is not int or data['product_id'] <= 0:
         return jsonify({'message': 'Product ID is required'}), 400
 
-    product = Product.query.get_or_404(data['product_id'])
+    quantity = data.get('quantity', 1)
+
+    if type(quantity) is not int or not 1 <= quantity <= 1000000:
+        return jsonify({'message': 'Invalid cart quantity'}), 400
+
+    product = db.get_or_404(Product, data['product_id'])
 
     if product.stock < 1:
         return jsonify({'message': 'Product out of stock'}), 400
@@ -47,12 +52,12 @@ def add_to_cart():
     ).first()
 
     if existing:
-        existing.quantity += data.get('quantity', 1)
+        existing.quantity += quantity
     else:
         item = CartItem(
             user_id=user_id,
             product_id=data['product_id'],
-            quantity=data.get('quantity', 1)
+            quantity=quantity
         )
         db.session.add(item)
 
