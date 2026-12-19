@@ -64,7 +64,11 @@ def add_product():
 @admin_required
 def update_product(id):
     product = Product.query.get_or_404(id)
-    data = request.get_json()
+    data = request.get_json(silent=True)
+    error = validate_product(data, partial=True)
+
+    if error:
+        return jsonify({'message': error}), 400
 
     for key, value in data.items():
         setattr(product, key, value)
