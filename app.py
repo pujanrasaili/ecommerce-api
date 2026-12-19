@@ -1,3 +1,4 @@
+from rate_limits import limiter
 from error_handlers import register_error_handlers
 from flask import Flask
 from config import Config
@@ -20,6 +21,7 @@ def create_app(config_overrides=None):
         app.config.update(config_overrides)
 
     db.init_app(app)
+    limiter.init_app(app)
     JWTManager(app)
     Swagger(app)
 

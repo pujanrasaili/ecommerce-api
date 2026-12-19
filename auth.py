@@ -1,3 +1,4 @@
+from rate_limits import limiter
 from flask import Blueprint, request, jsonify
 from werkzeug.security import generate_password_hash, check_password_hash
 from flask_jwt_extended import create_access_token, get_jwt_identity
@@ -19,6 +20,7 @@ def admin_required(fn):
     return wrapper
 
 @auth_bp.route('/api/register', methods=['POST'])
+@limiter.limit('5 per minute')
 def register():
     data = request.get_json(silent=True)
 
@@ -65,6 +67,7 @@ def register():
 
 
 @auth_bp.route('/api/login', methods=['POST'])
+@limiter.limit('10 per minute')
 def login():
     data = request.get_json(silent=True)
 
