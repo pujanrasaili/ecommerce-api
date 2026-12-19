@@ -51,6 +51,11 @@ def add_to_cart():
         product_id=data['product_id']
     ).first()
 
+    current_quantity = existing.quantity if existing else 0
+
+    if current_quantity + quantity > product.stock:
+        return jsonify({'message': 'Requested quantity exceeds available stock'}), 400
+
     if existing:
         existing.quantity += quantity
     else:
