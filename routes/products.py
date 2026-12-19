@@ -2,6 +2,7 @@ from flask import Blueprint, request, jsonify
 from flask_jwt_extended import jwt_required
 from models import db, Product
 from auth import admin_required
+from product_validation import validate_product
 
 products_bp = Blueprint('products', __name__)
 
@@ -39,10 +40,11 @@ def get_product(id):
 @jwt_required()
 @admin_required
 def add_product():
-    data = request.get_json()
+    data = request.get_json(silent=True)
+    error = validate_product(data)
 
-    if not data or not data.get('name') or not data.get('price'):
-        return jsonify({'message': 'Name and price are required'}), 400
+    if error:
+        return jsonify({'message': error}), 400
 
     product = Product(
         name=data['name'],
